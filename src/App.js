@@ -1,24 +1,20 @@
-import logo from './logo.svg';
-import './App.css';
+// scrap_ract/src/App.js
+
+// Estilos globales de la app.
+import "./App.css";
+
+// Layout principal reutilizable (header + padding).
+import AppLayout from "./layouts/AppLayout";
+
+// Vista principal (tabs).
+import HomePage from "./pages/HomePage";
 
 function App() {
+  // Renderizamos el layout global y dentro la vista principal.
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <AppLayout title="Scraping POC">
+      <HomePage />
+    </AppLayout>
   );
 }
 
