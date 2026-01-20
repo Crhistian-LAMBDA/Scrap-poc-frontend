@@ -1,64 +1,112 @@
-import { useState } from "react";
+// scrap_ract/src/pages/PocTabsPage.jsx
+
+// Página principal con pestañas para fuentes predefinidas (POC).
+import { useMemo, useState } from "react";
+
+// Componentes UI (Material UI).
 import { Box, Tab, Tabs, Typography } from "@mui/material";
+
+// Componentes compartidos.
 import ErrorMessage from "../shared/components/ErrorMessage";
 import SourcePanel from "../shared/components/SourcePanel";
 
-const SOURCES = ["H&M", "Zara", "Nike", "Adidas", "Mango"];
+// Fuentes predefinidas del POC (clave fija + etiqueta visible).
+const SOURCES = [
+  { key: "posts", label: "Posts" },
+  { key: "users", label: "Users" },
+  { key: "bitcoin", label: "Bitcoin" },
+  { key: "quotes", label: "Quotes" },
+  { key: "books", label: "Books" },
+];
 
 export default function PocTabsPage() {
+  // Índice de pestaña activa.
   const [tab, setTab] = useState(0);
+
+  // Error de backend (se muestra en un área consistente del layout).
   const [apiError, setApiError] = useState("");
-  // Guardamos resultados por fuente (pestaña) para no perderlos al cambiar de tab.
-  const [itemsBySource, setItemsBySource] = useState(() => ({})); // Ej: { "H&M": [...], "Zara": [...] }
 
-  // Guardamos estado de carga por fuente para evitar doble ejecución por pestaña.
-  const [loadingBySource, setLoadingBySource] = useState(() => ({})); // Ej: { "H&M": true/false, ... }
+  // Resultados por fuente (no se pierden al cambiar de pestaña).
+  const [itemsBySource, setItemsBySource] = useState(() => ({}));
 
+  // Carga por fuente (evita doble ejecución por pestaña).
+  const [loadingBySource, setLoadingBySource] = useState(() => ({}));
+
+  // Fuente actual (según tab seleccionado).
+  const currentSource = useMemo(() => SOURCES[tab], [tab]);
+
+  // Ejecuta la búsqueda (en el POC actual llama al endpoint de ejemplo).
   const handleSearch = async (payload) => {
-    console.log("SEARCH:", payload);
-
-    const sourceName = payload?.sourceName;
+    // Leer el contrato del payload (clave fija + query).
+    const sourceKey = payload?.sourceKey;
     const query = payload?.query;
 
     try {
+      // Reset visual de error y activar loading solo para esa fuente.
       setApiError("");
-      setLoadingBySource((prev) => ({ ...prev, [sourceName]: true })); // Loading ON (esta pestaña)
+      setLoadingBySource((prev) => ({ ...prev, [sourceKey]: true }));
 
+      // Llamada al backend (POC actual: endpoint general).
       const res = await fetch("/api/scrape/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: sourceName, query }),
+        // Enviamos source como clave fija para alinear al contrato futuro.
+        body: JSON.stringify({ source: sourceKey, query }),
       });
+
+      // Validación HTTP mínima.
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
+      // Parseo de respuesta JSON.
       const data = await res.json();
-      console.log("SCRAPE:", data);
-      setItemsBySource((prev) => ({ ...prev, [sourceName]: data.items ?? [] })); // Guarda items por fuente
+
+      // Guardar items en el bucket de esa fuente.
+      setItemsBySource((prev) => ({ ...prev, [sourceKey]: data.items ?? [] }));
     } catch (e) {
+      // Log técnico y mensaje user-friendly.
       console.error(e);
       setApiError("No se pudo conectar al backend.");
     } finally {
-      // Apagamos el loading de ESTA pestaña, siempre (éxito o error).
-      setLoadingBySource((prev) => ({ ...prev, [sourceName]: false }));
+      // Apagar loading SOLO para esa fuente (siempre).
+      setLoadingBySource((prev) => ({ ...prev, [sourceKey]: false }));
     }
   };
 
   return (
     <Box sx={{ width: "100%" }}>
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable">
-        {SOURCES.map((name) => (
-          <Tab key={name} label={name} />
+      {/* Tabs visibles para navegar fuentes (POC) */}
+      <Tabs
+        value={tab}
+        onChange={(_, v) => setTab(v)}
+        variant="scrollable"
+        allowScrollButtonsMobile
+      >
+        {SOURCES.map((s) => (
+          <Tab key={s.key} label={s.label} />
         ))}
       </Tabs>
 
+      {/* Contenido debajo de tabs con padding consistente */}
       <Box sx={{ p: 2 }}>
-        <Typography variant="h6">Fuente seleccionada: {SOURCES[tab]}</Typography>
+        {/* Título de contexto: fuente seleccionada */}
+        <Typography variant="h6" sx={{ mb: 1 }}>
+          Fuente seleccionada: {currentSource.label}
+        </Typography>
+
+        {/* Área de error consistente (no rompe el layout) */}
         <ErrorMessage title="Backend" message={apiError} />
+
+        {/* Panel de la fuente actual (reutilizable) */}
         <SourcePanel
-          sourceName={SOURCES[tab]}
+          // Etiqueta visible
+          sourceName={currentSource.label}
+          // Clave fija (contract-friendly)
+          sourceKey={currentSource.key}
+          // Handler para ejecutar scraping/búsqueda
           onSearch={handleSearch}
-          items={itemsBySource[SOURCES[tab]] ?? []}
-          loading={Boolean(loadingBySource[SOURCES[tab]])}
+          // Items y loading SOLO de esa fuente
+          items={itemsBySource[currentSource.key] ?? []}
+          loading={Boolean(loadingBySource[currentSource.key])}
         />
       </Box>
     </Box>
