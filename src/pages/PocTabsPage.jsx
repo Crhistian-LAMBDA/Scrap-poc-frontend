@@ -80,6 +80,7 @@ export default function PocTabsPage() {
         onChange={(_, v) => setTab(v)}
         variant="scrollable"
         allowScrollButtonsMobile
+        aria-label="Fuentes de scraping"
       >
         {SOURCES.map((s) => (
           <Tab key={s.key} label={s.label} />
