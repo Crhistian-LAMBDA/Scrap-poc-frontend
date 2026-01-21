@@ -1,5 +1,5 @@
-import PocTabsPage from "./PocTabsPage";
+import BolivarRadicadosPage from "./BolivarRadicadosPage";
 
 export default function HomePage() {
-  return <PocTabsPage />;
+  return <BolivarRadicadosPage />;
 }
