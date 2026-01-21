@@ -12,7 +12,7 @@ import HomePage from "./pages/HomePage";
 function App() {
   // Renderizamos el layout global y dentro la vista principal.
   return (
-    <AppLayout title="Scraping POC">
+    <AppLayout title="Seguros Bolívar - Radicados">
       <HomePage />
     </AppLayout>
   );
